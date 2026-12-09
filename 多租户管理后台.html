@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>易流云 - 租户管理</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size:12px; color:#606266; background:#f0f2f5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app { display:flex; width:100%; height:100%; }
+
+  /* 侧栏 */
+  .sidebar { width:120px; flex:none; background:#304156; color:#bfcbd9; overflow-y:auto; }
+  .logo {
+    height:46px; display:flex; align-items:center; gap:6px; padding:0 12px;
+    color:#fff; font-size:16px; font-weight:700; letter-spacing:1px;
+  }
+  .logo svg { width:22px; height:22px; flex:none; }
+  .nav { padding-bottom:12px; }
+  .nav-group {
+    height:38px; display:flex; align-items:center; gap:8px; padding:0 12px; cursor:pointer; font-size:12px;
+  }
+  .nav-group svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7; flex:none; }
+  .nav-group .caret { margin-left:auto; font-size:9px; opacity:.7; }
+  .nav-group:hover { background:#3b4d64; }
+  .nav-item {
+    height:36px; display:flex; align-items:center; padding:0 12px; cursor:pointer; font-size:12px; color:#bfcbd9;
+    white-space:nowrap;
+  }
+  .nav-item:hover { background:#3b4d64; color:#fff; }
+  .nav-item.active { background:#409eff; color:#fff; }
+
+  /* 主体 */
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .topbar {
+    height:46px; flex:none; background:#fff; border-bottom:1px solid #e6e8eb;
+    display:flex; align-items:center; padding:0 16px;
+  }
+  .fold { color:#5a6b7c; cursor:pointer; display:flex; margin-right:12px; }
+  .fold svg { width:16px; height:16px; }
+  .tabs { display:flex; align-items:center; gap:2px; height:100%; overflow:hidden; }
+  .tab {
+    height:32px; padding:0 12px; display:flex; align-items:center; gap:8px; color:#909399; cursor:pointer;
+    border-bottom:2px solid transparent; white-space:nowrap; margin-top:14px; font-size:12px;
+  }
+  .tab .x { font-size:12px; color:#c0c4cc; }
+  .tab.active { color:#409eff; border-bottom-color:#409eff; }
+  .top-arrows { display:flex; gap:6px; color:#c0c4cc; font-size:13px; margin-left:8px; }
+  .top-user { margin-left:auto; display:flex; align-items:center; gap:14px; color:#606266; white-space:nowrap; }
+  .top-user .logout { color:#409eff; cursor:pointer; display:flex; align-items:center; gap:4px; }
+  .top-user .logout svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.6; }
+
+  .view { display:none; flex:1; min-height:0; }
+  .view.active { display:flex; }
+  .page { flex:1; padding:12px 14px; overflow:hidden; display:flex; flex-direction:column; }
+  .filter-bar {
+    background:#fff; border:1px solid #ebeef5; border-radius:3px; padding:12px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:none;
+  }
+  .date-range { display:flex; align-items:center; gap:6px; }
+  .date-range .lbl { color:#909399; }
+  .date-in {
+    height:30px; width:110px; border:1px solid #dcdfe6; border-radius:3px; display:flex;
+    align-items:center; padding:0 8px; color:#606266; background:#fff;
+  }
+  .date-in input { width:100%; border:0; outline:0; font-size:12px; color:#606266; }
+  .date-sep { color:#c0c4cc; }
+  .fld {
+    height:30px; border:1px solid #dcdfe6; border-radius:3px; display:flex; align-items:center;
+    padding:0 9px; background:#fff;
+  }
+  .fld input { border:0; outline:0; width:120px; font-size:12px; color:#606266; }
+  .fld input::placeholder { color:#c0c4cc; }
+  .sel { height:30px; border:1px solid #dcdfe6; border-radius:3px; display:flex; align-items:center; padding:0 9px; color:#c0c4cc; width:150px; justify-content:space-between; }
+  .btn {
+    height:30px; padding:0 13px; border-radius:3px; cursor:pointer; font-size:12px;
+    display:inline-flex; align-items:center; justify-content:center; border:1px solid #dcdfe6; background:#fff; color:#606266; white-space:nowrap;
+  }
+  .btn.primary { background:#409eff; border-color:#409eff; color:#fff; }
+  .btn:hover { opacity:.88; }
+  .filter-right { margin-left:auto; display:flex; gap:8px; }
+
+  .table-wrap {
+    flex:1; margin-top:10px; background:#fff; border:1px solid #ebeef5; border-radius:3px;
+    overflow:auto; min-height:0;
+  }
+  table { width:100%; border-collapse:collapse; font-size:12px; white-space:nowrap; }
+  thead th {
+    position:sticky; top:0; z-index:2; background:#f5f7fa; color:#909399; font-weight:600;
+    text-align:left; padding:9px 10px; border-bottom:1px solid #ebeef5;
+  }
+  tbody td { padding:9px 10px; border-bottom:1px solid #ebeef5; color:#606266; }
+  tbody tr:hover { background:#f5f7fa; }
+  tbody tr.hl { background:#ecf5ff; }
+  tbody tr.hl:hover { background:#e3f0ff; }
+  .link { color:#409eff; cursor:pointer; margin-right:10px; }
+  .link:hover { text-decoration:underline; }
+  .link.edit { font-weight:500; }
+  .status-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:#67c23a; margin-right:4px; }
+  .menu-ic { color:#909399; cursor:pointer; display:inline-flex; }
+  .menu-ic svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7; }
+  .op-col { position:sticky; right:0; background:#fff; text-align:right; }
+  thead .op-col { z-index:3; background:#f5f7fa; }
+  tbody tr.hl .op-col { background:#ecf5ff; }
+  tbody tr:hover .op-col { background:#f5f7fa; }
+  tbody tr.hl:hover .op-col { background:#e3f0ff; }
+  .op-col .link:last-of-type { margin-right:0; }
+
+  .pager {
+    flex:none; height:42px; background:#fff; border:1px solid #ebeef5; border-top:0; border-radius:0 0 3px 3px;
+    display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:0 14px; color:#606266; font-size:11px;
+  }
+  .pg-size { border:1px solid #dcdfe6; border-radius:3px; height:26px; display:flex; align-items:center; padding:0 6px; }
+  .pg-nums { display:flex; gap:4px; }
+  .pg-num { min-width:26px; height:26px; border:1px solid #dcdfe6; border-radius:3px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .pg-num.active { background:#409eff; border-color:#409eff; color:#fff; }
+  .pg-go input { width:34px; height:26px; border:1px solid #dcdfe6; border-radius:3px; text-align:center; outline:0; font-size:11px; }
+
+  /* 弹窗通用 */
+  .mask {
+    position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:100; display:none;
+    align-items:center; justify-content:center;
+  }
+  .mask.show { display:flex; }
+  .dialog {
+    width:480px; background:#fff; border-radius:4px; box-shadow:0 12px 40px rgba(0,0,0,.2);
+    overflow:hidden; animation:pop .16s ease-out;
+  }
+  .dialog.small { width:440px; }
+  @keyframes pop { from{opacity:0; transform:scale(.97);} to{opacity:1; transform:scale(1);} }
+  .dlg-hd {
+    height:48px; padding:0 18px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid #ebeef5; font-size:15px; color:#303133; font-weight:500;
+  }
+  .dialog.small .dlg-hd { height:44px; padding:0 16px; font-size:14px; background:#f8fafc; }
+  .dlg-hd .close { color:#909399; cursor:pointer; font-size:18px; line-height:1; }
+  .dlg-bd { padding:16px 18px 6px; }
+  .dialog.small .dlg-bd { padding:18px 20px 20px; }
+  .dlg-ft { padding:14px 18px 16px; display:flex; justify-content:flex-end; gap:8px; }
+  .dialog.small .dlg-ft { border-top:1px solid #ebeef5; background:#f8fafc; padding:14px 20px; justify-content:center; }
+  .dialog.small .dlg-ft .btn { min-width:72px; }
+
+  /* 用户账号弹窗专属 */
+  .info-row { display:flex; align-items:center; margin-bottom:12px; }
+  .info-row .lab { width:80px; color:#909399; text-align:right; margin-right:12px; flex:none; }
+  .info-row .val { color:#606266; }
+  .info-row .val b { color:#303133; font-weight:500; }
+  .tenant-area { border-top:1px solid #ebeef5; padding-top:14px; }
+  .tenant-title { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .tenant-title .t { color:#606266; }
+  .tenant-title .t .req, .form-row .req { color:#f56c6c; margin-right:2px; }
+  .tenant-title .cnt { color:#909399; font-size:11px; }
+  .tenant-list { border:1px solid #dcdfe6; border-radius:3px; max-height:210px; overflow-y:auto; }
+  .tenant-opt { display:flex; align-items:center; gap:9px; padding:9px 11px; cursor:pointer; border-bottom:1px solid #ebeef5; }
+  .tenant-opt:last-child { border-bottom:0; }
+  .tenant-opt:hover { background:#f5f7fa; }
+  .cbox { width:15px; height:15px; border:1px solid #dcdfe6; border-radius:2px; flex:none; display:flex; align-items:center; justify-content:center; background:#fff; }
+  .tenant-opt.checked .cbox { background:#409eff; border-color:#409eff; }
+  .cbox svg { width:11px; height:11px; fill:none; stroke:#fff; stroke-width:2.4; display:none; }
+  .tenant-opt.checked .cbox svg { display:block; }
+  .t-name { flex:1; color:#606266; }
+  .tenant-opt.checked .t-name { color:#303133; }
+  .t-tag { color:#909399; font-size:11px; }
+  .tip { color:#909399; font-size:11px; margin-top:8px; line-height:1.5; }
+
+  /* 租户列表弹窗专属 */
+  .form-row { display:flex; align-items:center; margin-bottom:16px; }
+  .form-row:last-child { margin-bottom:0; }
+  .form-row .lab { width:82px; text-align:right; margin-right:10px; color:#606266; flex:none; font-size:12px; }
+  .inp { flex:1; height:32px; border:1px solid #dcdfe6; border-radius:3px; display:flex; align-items:center; padding:0 10px; background:#fff; }
+  .inp input { border:0; outline:0; width:100%; font-size:12px; color:#606266; }
+  .inp input::placeholder { color:#c0c4cc; }
+
+  /* 悬浮租户清单 */
+  .tenant-cell { cursor:default; }
+  .tenant-pop {
+    position:fixed; z-index:300; min-width:180px; max-width:240px; background:#fff;
+    border:1px solid #ebeef5; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.14);
+    padding:8px 0; display:none;
+  }
+  .tenant-pop.show { display:block; }
+  .tenant-pop .ph { padding:0 12px 6px; color:#909399; font-size:11px; border-bottom:1px solid #ebeef5; margin-bottom:4px; }
+  .tenant-pop .pi { padding:5px 12px; color:#606266; font-size:11px; display:flex; align-items:center; gap:6px; }
+  .tenant-pop .pi .idx { width:14px; height:14px; border-radius:2px; background:#ecf5ff; color:#409eff; display:flex; align-items:center; justify-content:center; font-size:10px; flex:none; }
+
+  .toast {
+    position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-8px);
+    background:#303133; color:#fff; padding:9px 16px; border-radius:4px; font-size:12px;
+    box-shadow:0 4px 16px rgba(0,0,0,.18); opacity:0; pointer-events:none; transition:.22s; z-index:200;
+    display:flex; align-items:center; gap:7px;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast svg { width:14px; height:14px; fill:#67c23a; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">
+      <img src="logo-heyi.png" alt="合一星运" style="height:30px;width:auto;display:block;">
+    </div>
+    <div class="nav">
+      <div class="nav-group"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>平台管理<span class="caret">▾</span></div>
+      <div class="nav-group"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.8-3.8a6 6 0 01-7.6 7.6l-6.9 6.9a2 2 0 01-2.8-2.8l6.9-6.9a6 6 0 017.6-7.6l-3.8 3.8z"/></svg>工具模块<span class="caret">▾</span></div>
+      <div class="nav-group"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>1.0运营后台<span class="caret">▾</span></div>
+      <div class="nav-group"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3.0运营后台<span class="caret">▴</span></div>
+      <div class="nav-item active" data-view="tenant">租户列表</div>
+      <div class="nav-item" data-view="user">用户账号</div>
+      <div class="nav-item">表格头场景配置</div>
+      <div class="nav-item">数据权限配置</div>
+      <div class="nav-item">帮助中心链接设置</div>
+      <div class="nav-item">系统通知</div>
+      <div class="nav-item">财务费用重新计算</div>
+      <div class="nav-item">帮助中心反馈收集</div>
+      <div class="nav-item">流程模板管理</div>
+      <div class="nav-item">流程节点管理</div>
+      <div class="nav-item">新logo配置</div>
+      <div class="nav-item">功能字段配置</div>
+      <div class="nav-item">拓展方案管理</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+      <div class="tabs">
+        <div class="tab" data-view="tenant">客户列表-租户列表-初始化数据 <span class="x">×</span></div>
+        <div class="tab active" data-view="tenant">租户列表 <span class="x">×</span></div>
+        <div class="tab" data-view="user">用户账号 <span class="x">×</span></div>
+        <div class="tab">客户列表-客户列表-流程配置 <span class="x">×</span></div>
+        <div class="tab">表格头场景配置 <span class="x">×</span></div>
+      </div>
+      <div class="top-arrows">‹ ›</div>
+      <div class="top-user">
+        <span>欢迎您！管理员</span>
+        <span class="logout"><svg viewBox="0 0 24 24"><path d="M10 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-5"/><path d="M15 3h6v6M10 14L21 3"/></svg>退出登录</span>
+      </div>
+    </div>
+
+    <!-- 视图一：租户列表 -->
+    <div class="view active" id="viewTenant">
+      <div class="page">
+        <div class="filter-bar">
+          <div class="fld"><input placeholder="租户名称"></div>
+          <div class="fld"><input placeholder="公司ID"></div>
+          <div class="sel"><span>请选择</span><span>▾</span></div>
+          <div class="btn primary">查询</div>
+          <div class="btn">重置</div>
+          <div class="filter-right">
+            <div class="btn primary">创建租户</div>
+            <div class="btn primary">上线sql导出</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:50px">序号</th>
+                <th style="width:220px">租户名称</th>
+                <th style="width:120px">公司ID</th>
+                <th style="width:120px">公司状态</th>
+                <th style="width:180px">修改时间</th>
+                <th class="op-col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyTenant"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 视图二：用户账号 -->
+    <div class="view" id="viewUser">
+      <div class="page">
+        <div class="filter-bar">
+          <div class="date-range">
+            <span class="lbl">自定义时间~</span>
+            <div class="date-in"><input value="2026-11-09"></div>
+            <span class="date-sep">—</span>
+            <div class="date-in"><input value="2026-12-09"></div>
+          </div>
+          <div class="fld"><input placeholder="租户名称"></div>
+          <div class="fld"><input placeholder="账户名称"></div>
+          <div class="btn primary">查询</div>
+          <div class="btn">重置</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:42px">序号</th>
+                <th style="width:110px">租户名称</th>
+                <th style="width:100px">账号名</th>
+                <th style="width:52px">公司ID</th>
+                <th style="width:64px">账号类型</th>
+                <th style="width:50px">用户ID</th>
+                <th style="width:82px">webQid用户ID</th>
+                <th style="width:82px">用户名</th>
+                <th style="width:116px">创建时间</th>
+                <th style="width:64px">账号状态</th>
+                <th style="width:58px">登录次数</th>
+                <th style="width:96px">最近登录</th>
+                <th style="width:120px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyUser"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>共 100 条</span>
+          <div class="pg-size">100条/页 ▾</div>
+          <div class="pg-nums"><div class="pg-num active">1</div><div class="pg-num">2</div></div>
+          <span>前往</span><div class="pg-go"><input value="1"></div><span>页</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗一：用户账号-租户配置 -->
+<div class="mask" id="maskUser">
+  <div class="dialog">
+    <div class="dlg-hd"><span>编辑账号所属租户</span><span class="close" data-close="user">×</span></div>
+    <div class="dlg-bd">
+      <div class="info-row"><span class="lab">账号名</span><span class="val"><b id="dAccount">—</b></span></div>
+      <div class="info-row"><span class="lab">用户名</span><span class="val" id="dName">—</span></div>
+      <div class="tenant-area">
+        <div class="tenant-title"><span class="t"><span class="req">*</span>所属租户</span><span class="cnt" id="dCnt">已选 0 个</span></div>
+        <div class="tenant-list" id="tenantList"></div>
+        <div class="tip">一个账号可归属多个租户；不同租户下的角色与数据权限分别配置。</div>
+      </div>
+    </div>
+    <div class="dlg-ft">
+      <div class="btn" data-close="user">取消</div>
+      <div class="btn primary" id="btnSaveUser">确定</div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗二：租户列表-编辑租户 -->
+<div class="mask" id="maskTenant">
+  <div class="dialog small">
+    <div class="dlg-hd"><span id="dlgTitle">编辑租户</span><span class="close" data-close="tenant">×</span></div>
+    <div class="dlg-bd">
+      <div class="form-row"><span class="lab"><span class="req">*</span>公司名称</span><div class="inp"><input id="fName" placeholder="请输入"></div></div>
+      <div class="form-row"><span class="lab"><span class="req">*</span>公司名称简称</span><div class="inp"><input id="fShort" placeholder="请输入"></div></div>
+      <div class="form-row"><span class="lab"><span class="req">*</span>登录名</span><div class="inp"><input id="fLogin" placeholder="请输入"></div></div>
+      <div class="form-row"><span class="lab"><span class="req">*</span>密码</span><div class="inp"><input id="fPwd" placeholder="请输入" type="password"></div></div>
+    </div>
+    <div class="dlg-ft">
+      <div class="btn" data-close="tenant">取消</div>
+      <div class="btn primary" id="btnSaveTenant">确认</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><span id="toastTxt"></span></div>
+<div class="tenant-pop" id="tenantPop"></div>
+
+<script>
+  const TENANTS = [
+    { id:1, name:'创维汽车TMS' },
+    { id:2, name:'宇创(金秀)科技有限公司' },
+    { id:3, name:'沃恒(内蒙古)新能源有限公司' },
+    { id:4, name:'测试租户' }
+  ];
+
+  const toast = document.getElementById('toast');
+  const toastTxt = document.getElementById('toastTxt');
+  function showToast(msg){
+    toastTxt.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(()=> toast.classList.remove('show'), 2200);
+  }
+
+  /* ---------- 视图切换 ---------- */
+  function switchView(v){
+    document.getElementById('viewTenant').classList.toggle('active', v==='tenant');
+    document.getElementById('viewUser').classList.toggle('active', v==='user');
+    document.querySelectorAll('.nav-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view===v));
+    document.querySelectorAll('.tab[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view===v));
+    tenantPop.classList.remove('show');
+  }
+  document.querySelectorAll('[data-view]').forEach(el => {
+    el.addEventListener('click', () => switchView(el.dataset.view));
+  });
+
+  /* ---------- 视图一：租户列表 ---------- */
+  const tenantRows = [
+    { name:'测试租户', id:4, short:'测试', login:'test', status:'正式', modified:'2026-12-08 14:00:37' },
+    { name:'星星物流公司', id:3, short:'星星', login:'xingxing', status:'正式', modified:'2026-07-03 18:01:19' },
+    { name:'测试公司', id:2, short:'测试', login:'test2', status:'正式', modified:'2026-07-01 15:57:29' },
+    { name:'创维汽车TMS', id:1, short:'创维', login:'admin', status:'正式', modified:'' }
+  ];
+  const tbodyTenant = document.getElementById('tbodyTenant');
+  const maskTenant = document.getElementById('maskTenant');
+  let tenantEditIdx = null;
+
+  function renderTenantList(){
+    tbodyTenant.innerHTML = tenantRows.map((r,i) => `
+      <tr class="${i===0?'hl':''}">
+        <td>${i+1}</td>
+        <td>${r.name}</td>
+        <td>${r.id}</td>
+        <td>${r.status}</td>
+        <td>${r.modified}</td>
+        <td class="op-col">
+          <span class="link">个性设置</span><span class="link">初始化数据</span><span class="link edit" data-i="${i}">编辑</span>
+          <span class="menu-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+        </td>
+      </tr>`).join('');
+    tbodyTenant.querySelectorAll('.link.edit').forEach(el => {
+      el.addEventListener('click', () => openTenantEdit(+el.dataset.i));
+    });
+  }
+
+  function openTenantEdit(i){
+    tenantEditIdx = i;
+    const r = tenantRows[i];
+    document.getElementById('dlgTitle').textContent = '编辑租户';
+    document.getElementById('fName').value = r.name;
+    document.getElementById('fShort').value = r.short;
+    document.getElementById('fLogin').value = r.login;
+    document.getElementById('fPwd').value = '';
+    maskTenant.classList.add('show');
+  }
+
+  document.getElementById('btnSaveTenant').addEventListener('click', () => {
+    const name = document.getElementById('fName').value.trim();
+    if(!name){ showToast('请填写公司名称'); return; }
+    tenantRows[tenantEditIdx].name = name;
+    tenantRows[tenantEditIdx].short = document.getElementById('fShort').value.trim();
+    tenantRows[tenantEditIdx].login = document.getElementById('fLogin').value.trim();
+    renderTenantList();
+    maskTenant.classList.remove('show');
+    showToast('已保存：' + name);
+  });
+
+  /* ---------- 视图二：用户账号 ---------- */
+  const PEOPLE = [
+    ['admin','管理员',1,1],['zhangxuhu','张旭虎',29,19],['zhanghengliang','系统管理员',121,35],
+    ['wangyudan','wangyudan',128,42],['18052994449','陈敏',129,43],['13947596246','钟玲香',130,44],
+    ['13759180677','孔凡春',131,45],['15213392665','刘庆存',133,46],['15248687290','李成',134,47],
+    ['18515661419','王大鹏',135,48],['18805055268','何勇',136,49],['95047556889','段利永',137,50],
+    ['18050178989','黄晨磊',138,51],['18318056655','段南燕',139,52],['13314877776','陈虎',140,53],
+    ['13944732069','黄鑫',141,54],['18096865987','谭清德',142,55],['18018016675','李钦',143,56],
+    ['17826060807','胡春九',144,57],['18073469880','马瑞红',145,58],['13034888888','程小叶',146,59],
+    ['13703526347','杨春城',147,60],['13913095660','韩友良',148,61]
+  ];
+  const userRows = PEOPLE.map((p,i) => ({
+    acc:p[0], name:p[1], uid:p[2], qid:p[3],
+    type:i===0?'主账号':'子账号',
+    created: i===0?'2012-08-19 02:13': i===1?'2024-05-30 09:20': `2026-03-2${(i%8)+1} 11:0${i%9}`,
+    last: i===0?'2026-12-09': i===1?'2024-06-07': i===2?'2026-12-04': i===4?'2026-07-23': `2026-0${(i%9)+1}-1${i%9}`,
+    tenants: i===0?[1,2,3]:[1]
+  }));
+  const tbodyUser = document.getElementById('tbodyUser');
+  const maskUser = document.getElementById('maskUser');
+  const tenantList = document.getElementById('tenantList');
+  let userEditIdx = null, tempSelected = [];
+
+  function tenantLabel(ids){
+    if(!ids || !ids.length) return '—';
+    const names = ids.map(id => TENANTS.find(t=>t.id===id).name);
+    if(names.length === 1) return names[0];
+    return names[0] + ' 等' + names.length + '个';
+  }
+
+  function renderUserList(){
+    tbodyUser.innerHTML = userRows.map((r,i) => `
+      <tr class="${i===2?'hl':''}">
+        <td>${i+1}</td>
+        <td class="tenant-cell" data-i="${i}">${tenantLabel(r.tenants)}</td>
+        <td>${r.acc}</td>
+        <td>1</td>
+        <td>${r.type}</td>
+        <td>${r.uid}</td>
+        <td>${r.qid}</td>
+        <td>${r.name}</td>
+        <td>${r.created}</td>
+        <td><span class="status-dot"></span>正常</td>
+        <td></td>
+        <td>${r.last}</td>
+        <td><span class="link edit" data-i="${i}">租户配置</span></td>
+      </tr>`).join('');
+    tbodyUser.querySelectorAll('.link.edit').forEach(el => {
+      el.addEventListener('click', () => openUserEdit(+el.dataset.i));
+    });
+  }
+
+  function renderTenantOptions(){
+    tenantList.innerHTML = TENANTS.map(t => `
+      <div class="tenant-opt ${tempSelected.includes(t.id)?'checked':''}" data-id="${t.id}">
+        <div class="cbox"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <span class="t-name">${t.name}</span>
+        <span class="t-tag">ID ${t.id}</span>
+      </div>`).join('');
+    tenantList.querySelectorAll('.tenant-opt').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = +el.dataset.id;
+        if(tempSelected.includes(id)) tempSelected = tempSelected.filter(x=>x!==id);
+        else tempSelected.push(id);
+        el.classList.toggle('checked');
+        document.getElementById('dCnt').textContent = '已选 ' + tempSelected.length + ' 个';
+      });
+    });
+    document.getElementById('dCnt').textContent = '已选 ' + tempSelected.length + ' 个';
+  }
+
+  function openUserEdit(i){
+    userEditIdx = i;
+    tempSelected = [...userRows[i].tenants];
+    document.getElementById('dAccount').textContent = userRows[i].acc;
+    document.getElementById('dName').textContent = userRows[i].name;
+    renderTenantOptions();
+    maskUser.classList.add('show');
+  }
+
+  document.getElementById('btnSaveUser').addEventListener('click', () => {
+    if(!tempSelected.length){ showToast('请至少选择一个租户'); return; }
+    userRows[userEditIdx].tenants = [...tempSelected];
+    renderUserList();
+    maskUser.classList.remove('show');
+    showToast('已保存：' + userRows[userEditIdx].acc + ' 归属 ' + tenantLabel(tempSelected));
+  });
+
+  /* ---------- 弹窗关闭 ---------- */
+  document.querySelectorAll('[data-close]').forEach(el => {
+    el.addEventListener('click', () => {
+      if(el.dataset.close==='user') maskUser.classList.remove('show');
+      else maskTenant.classList.remove('show');
+    });
+  });
+  maskUser.addEventListener('click', e => { if(e.target===maskUser) maskUser.classList.remove('show'); });
+  maskTenant.addEventListener('click', e => { if(e.target===maskTenant) maskTenant.classList.remove('show'); });
+
+  /* ---------- 租户名称悬浮 ---------- */
+  const tenantPop = document.getElementById('tenantPop');
+  tbodyUser.addEventListener('mouseover', e => {
+    const cell = e.target.closest('.tenant-cell');
+    if(!cell) return;
+    const r = userRows[+cell.dataset.i];
+    const names = r.tenants.map(id => TENANTS.find(t=>t.id===id).name);
+    tenantPop.innerHTML = '<div class="ph">所属租户（' + names.length + '）</div>' +
+      names.map((n,idx) => '<div class="pi"><span class="idx">' + (idx+1) + '</span>' + n + '</div>').join('');
+    tenantPop.classList.add('show');
+    const rect = cell.getBoundingClientRect();
+    let left = rect.left;
+    let top = rect.bottom + 4;
+    if(left + tenantPop.offsetWidth > window.innerWidth - 8) left = window.innerWidth - tenantPop.offsetWidth - 8;
+    if(top + tenantPop.offsetHeight > window.innerHeight - 8) top = rect.top - tenantPop.offsetHeight - 4;
+    tenantPop.style.left = left + 'px';
+    tenantPop.style.top = top + 'px';
+  });
+  tbodyUser.addEventListener('mouseout', e => {
+    if(e.target.closest('.tenant-cell') && !tenantPop.contains(e.relatedTarget)) tenantPop.classList.remove('show');
+  });
+
+  renderTenantList();
+  renderUserList();
+</script>
+</body>
+</html>
